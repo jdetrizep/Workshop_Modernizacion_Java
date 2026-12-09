@@ -87,6 +87,11 @@ docs/workshop/    Guías por módulo
 
 Recomendación: cada participante trabaja en su propia rama (`git checkout -b participante/<nombre>`) y se hace un commit por cada cambio verificable.
 
+## Autoría
+
+- **Autor y mantenedor:** [@jdetrizep](https://github.com/jdetrizep)
+- **Asistente de desarrollo:** Claude (Anthropic), como apoyo en la generación y documentación del proyecto, bajo la dirección y revisión del autor.
+
 ## Licencia
 
 [MIT](LICENSE)
