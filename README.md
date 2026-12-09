@@ -51,7 +51,118 @@ Datos semilla (Costa Rica y Panamá) se cargan desde `src/main/resources/data.sq
 - Maven 3.8+
 - GitHub Copilot (Chat + modo agente) en el IDE
 
-## Comandos
+## Guía paso a paso: ejecutar la aplicación en VS Code
+
+### 1. Instalar los requisitos
+
+| Herramienta | Versión | Verificación |
+|---|---|---|
+| JDK | 11 (línea base del workshop) | `java -version` |
+| Maven | 3.8 o superior | `mvn -version` |
+| Git | cualquiera reciente | `git --version` |
+| VS Code | última estable | — |
+
+Extensiones de VS Code (menú *Extensions*, `Ctrl+Shift+X`):
+
+- **Extension Pack for Java** (Microsoft): incluye soporte de lenguaje, depurador, Maven y pruebas.
+- **Spring Boot Extension Pack** (VMware): panel de aplicaciones Spring y soporte de `application.yml`.
+- **GitHub Copilot** y **GitHub Copilot Chat**: se usan a partir del Módulo 1.
+
+> Si tienes varios JDK instalados, apunta VS Code al JDK 11 con `java.configuration.runtimes` en *Settings* (JSON):
+>
+> ```json
+> "java.configuration.runtimes": [
+>   { "name": "JavaSE-11", "path": "C:/Java/jdk-11", "default": true }
+> ]
+> ```
+>
+> La ruta es un ejemplo: ajústala a tu instalación (en Linux/macOS, p. ej. `/usr/lib/jvm/java-11-openjdk`).
+
+### 2. Obtener el código
+
+```bash
+git clone https://github.com/jdetrizep/Workshop_Modernizacion_Java.git
+cd Workshop_Modernizacion_Java
+code .
+```
+
+Al abrir la carpeta, VS Code pregunta si confías en los autores: elige **Yes, I trust the authors**. Espera a que la barra inferior termine de importar el proyecto Maven (aparece "Java: Ready").
+
+### 3. Compilar y ejecutar las pruebas
+
+Abre la terminal integrada (`Ctrl+ñ` o *Terminal → New Terminal*):
+
+```bash
+mvn clean test
+```
+
+Resultado esperado: `Tests run: 11, Failures: 0, Errors: 0` y `BUILD SUCCESS`. El reporte de cobertura queda en `target/site/jacoco/index.html`.
+
+### 4. Levantar la aplicación
+
+**Opción A: terminal (la más simple)**
+
+```bash
+mvn spring-boot:run
+```
+
+**Opción B: botón Run/Debug de VS Code**
+
+1. Abre `src/main/java/com/workshop/geografia/GeografiaApplication.java`.
+2. Pulsa **Run** o **Debug** sobre el método `main` (aparece encima del método), o presiona `F5`.
+3. Para depurar, coloca un *breakpoint* (clic en el margen izquierdo) en un servicio o controlador y usa **Debug**.
+
+**Opción C: panel Spring Boot**
+
+En la barra lateral abre **Spring Boot Dashboard**, selecciona `geografia-api` y pulsa el botón de iniciar (▶) o depurar.
+
+**Opción D: jar empaquetado**
+
+```bash
+mvn clean package
+java -jar target/geografia-api-1.0.0.jar
+```
+
+Cuando la consola muestre `Started GeografiaApplication`, la API está disponible en `http://localhost:8080`.
+
+### 5. Verificar que funciona
+
+```bash
+curl http://localhost:8080/actuator/health
+curl http://localhost:8080/api/paises
+curl http://localhost:8080/api/paises/1/provincias
+curl http://localhost:8080/api/paises/1/reporte
+```
+
+Crear un país:
+
+```bash
+curl -X POST http://localhost:8080/api/paises \
+     -H "Content-Type: application/json" \
+     -d '{"codigo":"NIC","nombre":"Nicaragua"}'
+```
+
+En Windows PowerShell usa `curl.exe` en lugar de `curl`, o prueba con la extensión **REST Client** / **Thunder Client** de VS Code.
+
+Base de datos H2 en memoria (se reinicia en cada arranque, con datos de Costa Rica y Panamá):
+`http://localhost:8080/h2-console` → JDBC URL `jdbc:h2:mem:geografia`, usuario `sa`, contraseña vacía.
+
+### 6. Detener la aplicación
+
+- En la terminal: `Ctrl+C`.
+- En modo Run/Debug: botón cuadrado rojo de la barra de depuración.
+
+### 7. Problemas frecuentes
+
+| Síntoma | Causa y solución |
+|---|---|
+| `Port 8080 was already in use` | Otro proceso usa el puerto. Ciérralo o ejecuta `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081`. |
+| `release version 11 not supported` | Maven usa un JDK menor a 11. Revisa `mvn -version` y `JAVA_HOME`. |
+| VS Code no reconoce el proyecto | *Ctrl+Shift+P* → **Java: Clean Java Language Server Workspace** → Restart and delete. |
+| `mvn` no se reconoce | Instala Maven y agrega su carpeta `bin` al `PATH`; reinicia VS Code. |
+| Falla la descarga de dependencias | Revisa conexión o proxy corporativo (`~/.m2/settings.xml`). |
+
+## Comandos rápidos
 
 ```bash
 mvn test                 # pruebas + reporte JaCoCo en target/site/jacoco/index.html
