@@ -1,0 +1,43 @@
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+dependency-reduced-pom.xml
+*.versionsBackup
+
+# Logs
+*.log
+logs/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+nbproject/
+
+# SO
+.DS_Store
+Thumbs.db
+
+# JVM
+hs_err_pid*
+*.class
+*.jar
+*.war
+*.ear
+
+# Base de datos H2 local
+*.mv.db
+*.trace.db
+data/
+
+# Secretos / configuración local (credenciales de repositorios privados, p. ej. Jarvis)
+.env
+settings-local.xml
+application-local.yml
+application-local.properties
