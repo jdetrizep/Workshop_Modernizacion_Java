@@ -41,3 +41,9 @@ data/
 settings-local.xml
 application-local.yml
 application-local.properties
+
+# Materiales del facilitador y configuración del workspace
+/docs/guia-facilitador-java-11.md
+/docs/arquitectura-geografia.md
+/.github/copilot-instructions.md
+/java workspace.code-workspace

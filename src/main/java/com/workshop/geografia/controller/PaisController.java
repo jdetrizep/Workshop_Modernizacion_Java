@@ -1,5 +1,8 @@
 package com.workshop.geografia.controller;
 
+import com.taller.jarvis.JarvisAuditLogger;
+import com.taller.jarvis.JarvisResponse;
+import com.taller.jarvis.JarvisService;
 import com.workshop.geografia.dto.PaisDto;
 import com.workshop.geografia.dto.ProvinciaDto;
 import com.workshop.geografia.legacy.ReporteGeografico;
@@ -13,7 +16,8 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/paises")
-public class PaisController {
+@JarvisService(modulo = "GEOGRAFIA")
+public class PaisController extends JarvisAuditLogger {
 
     private final PaisService service;
     private final ProvinciaService provinciaService;
@@ -30,6 +34,13 @@ public class PaisController {
 
     @GetMapping("/{id}")
     public PaisDto obtener(@PathVariable Long id) { return service.obtener(id); }
+
+    @PostMapping("/{id}/auditoria")
+    public JarvisResponse auditar(@PathVariable Long id) throws ReflectiveOperationException {
+        PaisDto pais = service.obtener(id);
+        registrarEventoLegacy("Consulta de pais: " + pais.getCodigo());
+        return new JarvisResponse("OK", "Auditoria registrada para " + pais.getNombre());
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

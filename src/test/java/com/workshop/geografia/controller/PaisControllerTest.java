@@ -1,6 +1,7 @@
 package com.workshop.geografia.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.taller.jarvis.JarvisService;
 import com.workshop.geografia.dto.PaisDto;
 import com.workshop.geografia.exception.RecursoNoEncontradoException;
 import com.workshop.geografia.legacy.ReporteGeografico;
@@ -15,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Collections;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -75,5 +77,16 @@ class PaisControllerTest {
                         .content(objectMapper.writeValueAsString(new PaisDto(null, "PAN", "Panamá"))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(2));
+    }
+
+    @Test
+    void auditarPaisRetornaRespuestaJarvis() throws Exception {
+        assertEquals("GEOGRAFIA", PaisController.class.getAnnotation(JarvisService.class).modulo());
+        when(service.obtener(1L)).thenReturn(new PaisDto(1L, "CRI", "Costa Rica"));
+
+        mvc.perform(post("/api/paises/1/auditoria"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.codigo").value("OK"))
+                .andExpect(jsonPath("$.mensaje").value("Auditoria registrada para Costa Rica"));
     }
 }

@@ -13,7 +13,7 @@ Este repositorio contiene la **aplicación de laboratorio en su estado inicial (
 | Spring Boot | 2.7.18 (`javax.*`) | Lo que exija Jarvis 2.0.0 (Spring Boot 3.x → `jakarta.*`) |
 | Pruebas | JUnit 5 + Mockito + JaCoCo | Sin pérdida de cobertura |
 
-> **Jarvis Framework no es público en Maven Central.** El `pom.xml` incluye el bloque de dependencia comentado y la propiedad `jarvis.version`. Antes del taller, el facilitador debe reemplazar `groupId`/`artifactId`, configurar el repositorio privado y las credenciales en `~/.m2/settings.xml` (nunca en el repo) y descomentar la dependencia. Ver [`docs/workshop/00-preparacion.md`](docs/workshop/00-preparacion.md).
+> **Jarvis es un framework simulado para este workshop.** La línea base usa `com.taller.jarvis:jarvis-sim-core:1.7.15` con Java 11; durante la migración se actualizará a 2.0.0 con Java 17. El facilitador instala ambas versiones desde la carpeta hermana `..\infraestructura-jarvis\` con `instalar-jarvis.bat`; no se requiere repositorio remoto ni credenciales. El endpoint `POST /api/paises/{id}/auditoria` demuestra su uso inicial. Ver [`docs/workshop/00-preparacion.md`](docs/workshop/00-preparacion.md).
 
 ## Modelo de dominio
 
@@ -47,7 +47,7 @@ Datos semilla (Costa Rica y Panamá) se cargan desde `src/main/resources/data.sq
 
 ## Requisitos
 
-- JDK 11 (para la línea base; también compila con JDK 17/21 usando `--release 11`)
+- JDK 11 para la línea base y JDK 17 para la migración. Con Jarvis 1.7.15, la prueba de auditoría falla intencionalmente si se ejecuta en Java 17.
 - Maven 3.8+
 - GitHub Copilot (Chat + modo agente) en el IDE
 
@@ -57,7 +57,7 @@ Datos semilla (Costa Rica y Panamá) se cargan desde `src/main/resources/data.sq
 
 | Herramienta | Versión | Verificación |
 |---|---|---|
-| JDK | 11 (línea base del workshop) | `java -version` |
+| JDK | 11 para la línea base y 17 para la migración | `java -version` |
 | Maven | 3.8 o superior | `mvn -version` |
 | Git | cualquiera reciente | `git --version` |
 | VS Code | última estable | — |
@@ -96,7 +96,7 @@ Abre la terminal integrada (`Ctrl+ñ` o *Terminal → New Terminal*):
 mvn clean test
 ```
 
-Resultado esperado: `Tests run: 11, Failures: 0, Errors: 0` y `BUILD SUCCESS`. El reporte de cobertura queda en `target/site/jacoco/index.html`.
+Resultado esperado: `Tests run: 12, Failures: 0, Errors: 0` y `BUILD SUCCESS`. El reporte de cobertura queda en `target/site/jacoco/index.html`.
 
 ### 4. Levantar la aplicación
 

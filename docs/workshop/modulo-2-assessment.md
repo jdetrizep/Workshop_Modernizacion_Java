@@ -12,7 +12,7 @@ Con Copilot, producir un informe de assessment que cubra:
 5. Línea base de pruebas: `mvn test` y cobertura JaCoCo actuales.
 
 ## Spec-Driven Development (SDD)
-Redactar una especificación breve (`docs/workshop/spec-migracion.md`) con: alcance, cambios por etapa, criterios de aceptación (compila en 17, 11 pruebas en verde, cobertura ≥ línea base, API sin cambios de contrato) y plan de reversión. Pedir a Copilot que la revise y proponga actividades y criterios de validación.
+Redactar una especificación breve (`docs/workshop/spec-migracion.md`) con: alcance, cambios por etapa, criterios de aceptación (compila en 17, 12 pruebas en verde, cobertura ≥ línea base, API sin cambios de contrato) y plan de reversión. Pedir a Copilot que la revise y proponga actividades y criterios de validación.
 
 ## Entregable
 Tabla de riesgos priorizada + plan en etapas incrementales.
