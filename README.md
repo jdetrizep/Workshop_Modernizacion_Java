@@ -1,208 +1,211 @@
-# Workshop: Modernización Java con GitHub Copilot
+# API REST de Geografía
 
-Workshop técnico intensivo (10 horas, 80 % práctico, hasta 7 desarrolladores Java Senior) para modernizar una aplicación de **Java 11 → Java 17** y **Jarvis Framework 1.7.15 → 2.0.0** con apoyo de GitHub Copilot.
+API REST para consultar y administrar una jerarquía geográfica de países, provincias, cantones y distritos. Incluye datos de ejemplo, persistencia en H2 en memoria, validación de entradas y respuestas JSON.
 
-Este repositorio contiene la **aplicación de laboratorio en su estado inicial (línea base)**: una API REST de **Geografía** que registra **Países → Provincias → Cantones → Distritos**.
+## Funcionalidad
 
-## Estado de la línea base
+- Operaciones CRUD para los cuatro recursos geográficos.
+- Consulta de provincias por país, cantones por provincia y distritos por cantón.
+- Generación de un reporte textual de la jerarquía de un país.
+- Registro de auditoría para la consulta de un país mediante Jarvis.
+- Datos de ejemplo de Costa Rica y Panamá cargados al iniciar la aplicación.
+- Health check disponible mediante Spring Boot Actuator.
 
-| Elemento | Versión inicial | Objetivo del workshop |
+## Tecnologías y versiones
+
+| Componente | Versión / configuración | Uso |
 |---|---|---|
-| Java | 11 | 17 |
-| Jarvis Framework | 1.7.15 (`jarvis.version` en `pom.xml`) | 2.0.0 |
-| Spring Boot | 2.7.18 (`javax.*`) | Lo que exija Jarvis 2.0.0 (Spring Boot 3.x → `jakarta.*`) |
-| Pruebas | JUnit 5 + Mockito + JaCoCo | Sin pérdida de cobertura |
+| JDK y compilador Java | Java 11 (`java.version=11`) | Compila y ejecuta la aplicación |
+| Maven | 3.8 o superior | Compilación, pruebas y empaquetado |
+| Spring Boot | 2.7.18 | Plataforma y gestión de versiones de dependencias |
+| Jarvis simulado | `com.taller.jarvis:jarvis-sim-core:1.7.15` | Anotación de servicio, auditoría y respuesta Jarvis |
+| JaCoCo Maven Plugin | 0.8.11 | Informe de cobertura de pruebas |
 
-> **Jarvis es un framework simulado para este workshop.** La línea base usa `com.taller.jarvis:jarvis-sim-core:1.7.15` con Java 11; durante la migración se actualizará a 2.0.0 con Java 17. El facilitador instala ambas versiones desde la carpeta hermana `..\infraestructura-jarvis\` con `instalar-jarvis.bat`; no se requiere repositorio remoto ni credenciales. El endpoint `POST /api/paises/{id}/auditoria` demuestra su uso inicial. Ver [`docs/workshop/00-preparacion.md`](docs/workshop/00-preparacion.md).
+El `maven-compiler-plugin` no tiene una versión declarada directamente en el proyecto: se hereda de `spring-boot-starter-parent` 2.7.18 y compila para Java 11. Las versiones de Spring Framework, Spring Data JPA, Hibernate, H2, JUnit y Mockito son administradas por el parent de Spring Boot. Consulta las versiones resueltas con `mvn dependency:tree`.
 
-## Modelo de dominio
+### Dependencias directas
 
+| Dependencia | Alcance | Propósito |
+|---|---|---|
+| `spring-boot-starter-web` | Compilación | Controladores REST y JSON |
+| `spring-boot-starter-data-jpa` | Compilación | Persistencia JPA y repositorios |
+| `spring-boot-starter-validation` | Compilación | Validación de DTOs |
+| `spring-boot-starter-actuator` | Compilación | Health check e información de la aplicación |
+| `com.h2database:h2` | Ejecución | Base de datos en memoria |
+| `com.taller.jarvis:jarvis-sim-core:1.7.15` | Compilación | Integración de auditoría Jarvis |
+| `spring-boot-starter-test` | Pruebas | JUnit 5, Mockito y utilidades de pruebas Spring |
+
+## Arquitectura
+
+Las solicitudes recorren las capas de presentación, aplicación y persistencia. Los controladores reciben y devuelven DTOs; los servicios aplican las operaciones de negocio y transacciones; los repositorios Spring Data JPA acceden a las entidades.
+
+```mermaid
+flowchart LR
+    Cliente["Cliente HTTP"] --> Controladores["Controladores REST"]
+    Controladores --> Validacion["Validación de DTOs"]
+    Validacion --> Servicios["Servicios transaccionales"]
+    Servicios --> Mapper["GeografiaMapper"]
+    Servicios --> Repositorios["Repositorios Spring Data JPA"]
+    Repositorios --> JPA["JPA / Hibernate"]
+    JPA --> H2[("H2 en memoria")]
+    Excepciones["GlobalExceptionHandler"] -. "traduce errores HTTP" .-> Controladores
+    Pais["PaisController"] --> Jarvis["Jarvis: auditoría"]
 ```
-Pais (codigo ISO-3, nombre)
- └── Provincia (nombre)
-      └── Canton (nombre)
-           └── Distrito (nombre)
+
+### Modelo de datos
+
+Cada elemento pertenece a un único elemento del nivel superior; un elemento puede tener varios hijos.
+
+```mermaid
+erDiagram
+    PAIS ||--o{ PROVINCIA : contiene
+    PROVINCIA ||--o{ CANTON : contiene
+    CANTON ||--o{ DISTRITO : contiene
+    PAIS {
+        long id PK
+        string codigo UK
+        string nombre
+    }
+    PROVINCIA {
+        long id PK
+        string nombre
+        long pais_id FK
+    }
+    CANTON {
+        long id PK
+        string nombre
+        long provincia_id FK
+    }
+    DISTRITO {
+        long id PK
+        string nombre
+        long canton_id FK
+    }
 ```
 
-## API REST
+## Estructura de carpetas
 
-| Recurso | Endpoints |
+```text
+.
+├── pom.xml
+├── README.md
+├── guia-taller.md
+├── docs/
+│   └── workshop/                 Guías y material de apoyo
+└── src/
+    ├── main/
+    │   ├── java/com/workshop/geografia/
+    │   │   ├── controller/       Endpoints REST
+    │   │   ├── domain/           Entidades JPA
+    │   │   ├── dto/              Modelos de entrada y salida
+    │   │   ├── exception/        Excepciones y manejo global HTTP
+    │   │   ├── legacy/           Descriptor y reporte geográfico
+    │   │   ├── mapper/           Conversión entre entidades y DTOs
+    │   │   ├── repository/       Acceso a datos con Spring Data JPA
+    │   │   └── service/          Reglas de negocio y transacciones
+    │   └── resources/
+    │       ├── application.yml   Configuración de Spring y H2
+    │       └── data.sql          Datos de ejemplo
+    └── test/java/com/workshop/geografia/
+        ├── GeografiaIntegrationTest.java
+        ├── controller/PaisControllerTest.java
+        └── service/PaisServiceTest.java
+```
+
+## API
+
+La aplicación escucha en `http://localhost:8080`.
+
+| Recurso | Operaciones |
 |---|---|
-| `/api/paises` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}`, `GET /{id}/provincias`, `GET /{id}/reporte` |
-| `/api/provincias` | CRUD + `GET /{id}/cantones` |
-| `/api/cantones` | CRUD + `GET /{id}/distritos` |
+| `/api/paises` | `GET`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}` |
+| `/api/paises/{id}/provincias` | Lista las provincias del país |
+| `/api/paises/{id}/reporte` | Devuelve el reporte jerárquico como texto |
+| `/api/paises/{id}/auditoria` | Registra una consulta y devuelve una respuesta Jarvis |
+| `/api/provincias` | CRUD; además, `GET /{id}/cantones` |
+| `/api/cantones` | CRUD; además, `GET /{id}/distritos` |
 | `/api/distritos` | CRUD |
 
-Provincias, cantones y distritos reciben el id del padre en el cuerpo (`paisId`, `provinciaId`, `cantonId`). Errores: `400` validación, `404` no encontrado, `409` violación de integridad (p. ej. código de país duplicado).
+En las operaciones de creación, las respuestas tienen estado `201 Created`; al eliminar, `204 No Content`. Los DTOs de provincia, cantón y distrito reciben la referencia a su padre mediante `paisId`, `provinciaId` y `cantonId`, respectivamente.
 
-Ejemplo:
+Errores comunes:
+
+| Estado | Significado |
+|---|---|
+| `400 Bad Request` | DTO inválido |
+| `404 Not Found` | Recurso inexistente |
+| `409 Conflict` | Violación de integridad, por ejemplo, un código de país duplicado |
+
+El cuerpo de error contiene `status`, `error` y `mensaje`.
+
+Ejemplo para crear un país:
 
 ```bash
-curl -X POST localhost:8080/api/paises -H 'Content-Type: application/json' \
-     -d '{"codigo":"NIC","nombre":"Nicaragua"}'
-curl localhost:8080/api/paises/1/reporte
+curl -X POST http://localhost:8080/api/paises \
+  -H "Content-Type: application/json" \
+  -d '{"codigo":"NIC","nombre":"Nicaragua"}'
 ```
 
-Datos semilla (Costa Rica y Panamá) se cargan desde `src/main/resources/data.sql` en una base **H2 en memoria**. Consola H2: `http://localhost:8080/h2-console` (JDBC `jdbc:h2:mem:geografia`, usuario `sa`, sin clave).
+En Windows PowerShell, utiliza `curl.exe` en lugar de `curl`.
 
-## Requisitos
+## Base de datos y configuración
 
-- JDK 11 para la línea base y JDK 17 para la migración. Con Jarvis 1.7.15, la prueba de auditoría falla intencionalmente si se ejecuta en Java 17.
-- Maven 3.8+
-- GitHub Copilot (Chat + modo agente) en el IDE
+- H2 se ejecuta en memoria; los datos se reinician al detener la aplicación.
+- Hibernate crea y elimina el esquema al iniciar y detener (`ddl-auto: create-drop`).
+- `src/main/resources/data.sql` carga los países, provincias, cantones y distritos de ejemplo al inicio.
+- Consola H2: `http://localhost:8080/h2-console`.
+- JDBC URL: `jdbc:h2:mem:geografia`; usuario: `sa`; contraseña vacía.
+- Health check: `http://localhost:8080/actuator/health`.
 
-## Guía paso a paso: ejecutar la aplicación en VS Code
+Los valores de puerto, datasource, JPA, consola H2 y endpoints Actuator están en `src/main/resources/application.yml`.
 
-### 1. Instalar los requisitos
+## Requisitos y compilación
 
-| Herramienta | Versión | Verificación |
-|---|---|---|
-| JDK | 11 para la línea base y 17 para la migración | `java -version` |
-| Maven | 3.8 o superior | `mvn -version` |
-| Git | cualquiera reciente | `git --version` |
-| VS Code | última estable | — |
+Se requiere JDK 11 y Maven 3.8 o superior. En el entorno del taller, los ejecutables se encuentran bajo `%LOCALAPPDATA%\WorkshopJava`. Configura el JDK solo en la terminal actual de PowerShell:
 
-Extensiones de VS Code (menú *Extensions*, `Ctrl+Shift+X`):
-
-- **Extension Pack for Java** (Microsoft): incluye soporte de lenguaje, depurador, Maven y pruebas.
-- **Spring Boot Extension Pack** (VMware): panel de aplicaciones Spring y soporte de `application.yml`.
-- **GitHub Copilot** y **GitHub Copilot Chat**: se usan a partir del Módulo 1.
-
-> Si tienes varios JDK instalados, apunta VS Code al JDK 11 con `java.configuration.runtimes` en *Settings* (JSON):
->
-> ```json
-> "java.configuration.runtimes": [
->   { "name": "JavaSE-11", "path": "C:/Java/jdk-11", "default": true }
-> ]
-> ```
->
-> La ruta es un ejemplo: ajústala a tu instalación (en Linux/macOS, p. ej. `/usr/lib/jvm/java-11-openjdk`).
-
-### 2. Obtener el código
-
-```bash
-git clone https://github.com/jdetrizep/Workshop_Modernizacion_Java.git
-cd Workshop_Modernizacion_Java
-code .
+```powershell
+$tools = Join-Path $env:LOCALAPPDATA 'WorkshopJava'
+$env:JAVA_HOME = Join-Path $tools 'jdk-11'
+$env:Path = "$env:JAVA_HOME\bin;$tools\maven\bin;$env:Path"
+mvn -version
 ```
 
-Al abrir la carpeta, VS Code pregunta si confías en los autores: elige **Yes, I trust the authors**. Espera a que la barra inferior termine de importar el proyecto Maven (aparece "Java: Ready").
+Confirma que `mvn -version` indique Java 11. Desde la raíz del proyecto:
 
-### 3. Compilar y ejecutar las pruebas
-
-Abre la terminal integrada (`Ctrl+ñ` o *Terminal → New Terminal*):
-
-```bash
+```powershell
 mvn clean test
-```
-
-Resultado esperado: `Tests run: 12, Failures: 0, Errors: 0` y `BUILD SUCCESS`. El reporte de cobertura queda en `target/site/jacoco/index.html`.
-
-### 4. Levantar la aplicación
-
-**Opción A: terminal (la más simple)**
-
-```bash
 mvn spring-boot:run
 ```
 
-**Opción B: botón Run/Debug de VS Code**
+Para empaquetar un JAR ejecutable:
 
-1. Abre `src/main/java/com/workshop/geografia/GeografiaApplication.java`.
-2. Pulsa **Run** o **Debug** sobre el método `main` (aparece encima del método), o presiona `F5`.
-3. Para depurar, coloca un *breakpoint* (clic en el margen izquierdo) en un servicio o controlador y usa **Debug**.
-
-**Opción C: panel Spring Boot**
-
-En la barra lateral abre **Spring Boot Dashboard**, selecciona `geografia-api` y pulsa el botón de iniciar (▶) o depurar.
-
-**Opción D: jar empaquetado**
-
-```bash
+```powershell
 mvn clean package
 java -jar target/geografia-api-1.0.0.jar
 ```
 
-Cuando la consola muestre `Started GeografiaApplication`, la API está disponible en `http://localhost:8080`.
+El plugin de Spring Boot crea `target/geografia-api-1.0.0.jar`. JaCoCo genera el informe HTML en `target/site/jacoco/index.html` durante las pruebas.
 
-### 5. Verificar que funciona
+### Dependencia Jarvis local
 
-```bash
-curl http://localhost:8080/actuator/health
-curl http://localhost:8080/api/paises
-curl http://localhost:8080/api/paises/1/provincias
-curl http://localhost:8080/api/paises/1/reporte
+`jarvis-sim-core:1.7.15` debe estar instalado en el repositorio Maven local. Si Maven informa que no encuentra esa dependencia, instala el framework simulado desde la carpeta hermana `infraestructura-jarvis`, proporcionada por el facilitador:
+
+```powershell
+$tools = Join-Path $env:LOCALAPPDATA 'WorkshopJava'
+$env:JAVA_HOME = Join-Path $tools 'jdk-11'
+$env:JAVA17_HOME = Join-Path $tools 'jdk-17'
+$env:Path = "$env:JAVA_HOME\bin;$tools\maven\bin;$env:Path"
+& ..\infraestructura-jarvis\instalar-jarvis.bat
 ```
 
-Crear un país:
+## Pruebas
 
-```bash
-curl -X POST http://localhost:8080/api/paises \
-     -H "Content-Type: application/json" \
-     -d '{"codigo":"NIC","nombre":"Nicaragua"}'
-```
+`mvn clean test` ejecuta las 12 pruebas del proyecto:
 
-En Windows PowerShell usa `curl.exe` en lugar de `curl`, o prueba con la extensión **REST Client** / **Thunder Client** de VS Code.
+| Clase | Tipo | Cobertura principal |
+|---|---|---|
+| `PaisServiceTest` | Unitaria | Conversión a DTO, normalización del código, recurso inexistente y eliminación |
+| `PaisControllerTest` | Web MVC | Respuestas HTTP, validación, recurso inexistente y auditoría |
+| `GeografiaIntegrationTest` | Integración | Datos semilla, reporte jerárquico y conflicto por código duplicado |
 
-Base de datos H2 en memoria (se reinicia en cada arranque, con datos de Costa Rica y Panamá):
-`http://localhost:8080/h2-console` → JDBC URL `jdbc:h2:mem:geografia`, usuario `sa`, contraseña vacía.
-
-### 6. Detener la aplicación
-
-- En la terminal: `Ctrl+C`.
-- En modo Run/Debug: botón cuadrado rojo de la barra de depuración.
-
-### 7. Problemas frecuentes
-
-| Síntoma | Causa y solución |
-|---|---|
-| `Port 8080 was already in use` | Otro proceso usa el puerto. Ciérralo o ejecuta `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081`. |
-| `release version 11 not supported` | Maven usa un JDK menor a 11. Revisa `mvn -version` y `JAVA_HOME`. |
-| VS Code no reconoce el proyecto | *Ctrl+Shift+P* → **Java: Clean Java Language Server Workspace** → Restart and delete. |
-| `mvn` no se reconoce | Instala Maven y agrega su carpeta `bin` al `PATH`; reinicia VS Code. |
-| Falla la descarga de dependencias | Revisa conexión o proxy corporativo (`~/.m2/settings.xml`). |
-
-## Comandos rápidos
-
-```bash
-mvn test                 # pruebas + reporte JaCoCo en target/site/jacoco/index.html
-mvn spring-boot:run      # levanta la API en :8080
-mvn package              # genera target/geografia-api-1.0.0.jar
-```
-
-## Estructura
-
-```
-src/main/java/com/workshop/geografia/
-├── controller/   REST (4 recursos)
-├── service/      Lógica de negocio y transacciones
-├── repository/   Spring Data JPA
-├── domain/       Entidades JPA (javax.persistence)
-├── dto/          DTOs clásicos con getters/setters/equals/hashCode
-├── mapper/       Entidad → DTO
-├── exception/    Manejo global de errores
-└── legacy/       Componentes de laboratorio con estilo pre-Java 17
-src/test/java/    Pruebas unitarias (Mockito), de capa web y de caracterización
-docs/workshop/    Guías por módulo
-```
-
-## Programa del workshop
-
-| # | Módulo | Duración | Guía |
-|---|---|---|---|
-| 1 | GitHub Copilot para modernización empresarial | 1,5 h | [módulo 1](docs/workshop/modulo-1-copilot-modernizacion.md) |
-| 2 | Assessment y planificación con IA | 2 h | [módulo 2](docs/workshop/modulo-2-assessment.md) |
-| 3 | Modernización Java y Jarvis asistida por IA | 3 h | [módulo 3](docs/workshop/modulo-3-modernizacion.md) |
-| 4 | Pruebas y validación asistidas por IA | 2 h | [módulo 4](docs/workshop/modulo-4-pruebas.md) |
-| 5 | Laboratorio de cierre | 1,5 h | [módulo 5](docs/workshop/modulo-5-cierre.md) |
-
-Recomendación: cada participante trabaja en su propia rama (`git checkout -b participante/<nombre>`) y se hace un commit por cada cambio verificable.
-
-## Autoría
-
-- **Autor y mantenedor:** [@jdetrizep](https://github.com/jdetrizep)
-- **Asistente de desarrollo:** Claude (Anthropic), como apoyo en la generación y documentación del proyecto, bajo la dirección y revisión del autor.
-
-## Licencia
-
-[MIT](LICENSE)
+El informe de cobertura se genera con JaCoCo en `target/site/jacoco/index.html`.
